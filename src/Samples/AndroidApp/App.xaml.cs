@@ -19,6 +19,6 @@ public partial class App : Application
     {
         InitializeComponent();
 
-        Windows[0].Page = new AppShell();
+        MainPage = new AppShell();
     }
 }

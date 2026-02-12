@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+﻿#if ANDROID
+using System.Diagnostics;
 using Android.Content;
 using Android.Runtime;
 using Android.Views;
@@ -191,3 +192,4 @@ internal sealed unsafe class SwapChainPanel : SurfaceView, ISurfaceHolderCallbac
         }
     }
 }
+#endif

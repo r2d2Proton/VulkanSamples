@@ -1,55 +1,114 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
-	<PropertyGroup>
-		<TargetFrameworks>net9.0-android35.0</TargetFrameworks>
-		<OutputType>Exe</OutputType>
-		<UseMaui>true</UseMaui>
-		<SingleProject>true</SingleProject>
-		<ApplicationId>com.renderer.tests.androidapp</ApplicationId>
-		<ApplicationTitle>AndroidApp</ApplicationTitle>
-		<ApplicationVersion>1</ApplicationVersion>
-		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
 
-		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">30.0</SupportedOSPlatformVersion>
-	</PropertyGroup>
+    <!-- ========================= -->
+    <!--       PROPERTY GROUP      -->
+    <!-- ========================= -->
+    <PropertyGroup>
+        <!-- MULTI‑TARGET: ANDROID + WINDOWS -->
+        <TargetFrameworks>net10.0-windows10.0.26100.0;net10.0-android36.0</TargetFrameworks>
 
-	<ItemGroup>
-		<PackageReference Include="CommunityToolkit.Maui" />
-		<PackageReference Include="CommunityToolkit.Mvvm" />
-		<PackageReference Include="Microsoft.Maui.Controls" />
-		<PackageReference Include="Microsoft.Maui.Controls.Compatibility" />
-		<PackageReference Include="Microsoft.Extensions.Logging.Debug" />
-		<PackageReference Include="SkiaSharp.Views.Maui.Controls" />
-	</ItemGroup>
+        <OutputType>Exe</OutputType>
+        <UseMaui>true</UseMaui>
+        <SingleProject>true</SingleProject>
+        
+        <WindowsPackageType>MSIX</WindowsPackageType>
+        <EnableMsixTooling>true</EnableMsixTooling>
 
-	<ItemGroup>
-		<ProjectReference Include="..\Common\Common.csproj" />
-	</ItemGroup>
+        <ApplicationId>com.renderer.tests.androidapp</ApplicationId>
+        <ApplicationTitle>AndroidApp</ApplicationTitle>
+        <ApplicationVersion>1</ApplicationVersion>
+        <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
 
-	<ItemGroup>
-		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#512BD4" />
+        <!-- PLATFORM‑SPECIFIC OS VERSIONS -->
+        <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+            30.0
+        </SupportedOSPlatformVersion>
 
-		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#512BD4" BaseSize="128,128" />
+        <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
+            10.0.26100.0
+        </SupportedOSPlatformVersion>
 
-		<MauiImage Include="Resources\Images\*" />
-		<MauiImage Update="Resources\Images\dotnet_bot.png" Resize="True" BaseSize="300,185" />
+        <AndroidMinSdkVersion>30</AndroidMinSdkVersion>
+        <AllowMissingPrunePackageData>true</AllowMissingPrunePackageData>
+    </PropertyGroup>
 
-		<MauiFont Include="Resources\Fonts\*" />
+    <!-- ========================= -->
+    <!--     PROJECT REFERENCES    -->
+    <!-- ========================= -->
+    <ItemGroup>
+        <ProjectReference Include="..\Common\Common.csproj" />
+        <ProjectReference Include="..\..\Vulkan\Vulkan.csproj" />
+    </ItemGroup>
 
-		<MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
-	</ItemGroup>
+    <!-- ========================= -->
+    <!--     MAUI PACKAGES         -->
+    <!-- ========================= -->
+    <ItemGroup>
+        <PackageReference Include="CommunityToolkit.Maui" />
+        <PackageReference Include="CommunityToolkit.Mvvm" />
+        <PackageReference Include="Microsoft.Maui.Controls" />
+        <PackageReference Include="Microsoft.Maui.Controls.Compatibility" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
+        <PackageReference Include="SkiaSharp.Views.Maui.Controls" />
+    </ItemGroup>
 
-	<ItemGroup>
-		<MauiAsset Include="Assets\**" LogicalName="Assets\%(RecursiveDir)%(Filename)%(Extension)" />
-		<MauiAsset Include="..\Common\Assets\**" LogicalName="Assets\%(RecursiveDir)%(Filename)%(Extension)" />
-	</ItemGroup>
+    <!-- ========================= -->
+    <!--     MAUI RESOURCES        -->
+    <!-- ========================= -->
+    <ItemGroup>
+        <MauiIcon Include="Resources\AppIcon\appicon.svg"
+                  ForegroundFile="Resources\AppIcon\appiconfg.svg"
+                  Color="#512BD4" />
 
-	<ItemGroup>
-		<AndroidNativeLibrary Include="Platforms\Android\lib\arm64-v8a\libVkLayer_khronos_validation.so" />
-		<AndroidNativeLibrary Include="Platforms\Android\lib\armeabi-v7a\libVkLayer_khronos_validation.so" />
-		<AndroidNativeLibrary Include="Platforms\Android\lib\x86_64\libVkLayer_khronos_validation.so" />
-	</ItemGroup>
+        <MauiSplashScreen Include="Resources\Splash\splash.svg"
+                          Color="#512BD4"
+                          BaseSize="128,128" />
 
-	<Target Name="CompileShader" BeforeTargets="PreBuildEvent">
-		<Exec Command="call Scripts\CompileShader.bat" />
-	</Target>
+        <MauiImage Include="Resources\Images\*" />
+        <MauiImage Update="Resources\Images\dotnet_bot.png"
+                   Resize="True"
+                   BaseSize="300,185" />
+
+        <MauiFont Include="Resources\Fonts\*" />
+        <MauiAsset Remove="Resources\Fonts\**" />
+
+        <MauiAsset Include="Resources\Raw\**"
+                   LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+    </ItemGroup>
+
+    <!-- ========================= -->
+    <!--     SHARED ASSETS         -->
+    <!-- ========================= -->
+    <ItemGroup>
+        <MauiAsset Include="Assets\**"
+                   LogicalName="Assets\%(RecursiveDir)%(Filename)%(Extension)" />
+        <MauiAsset Include="..\Common\Assets\**"
+                   LogicalName="Assets\%(RecursiveDir)%(Filename)%(Extension)" />
+    </ItemGroup>
+
+    <!-- ========================= -->
+    <!--  ANDROID NATIVE LIBRARIES -->
+    <!-- ========================= -->
+    <ItemGroup>
+        <AndroidNativeLibrary Include="Platforms\Android\lib\arm64-v8a\libVkLayer_khronos_validation.so" />
+        <AndroidNativeLibrary Include="Platforms\Android\lib\armeabi-v7a\libVkLayer_khronos_validation.so" />
+        <AndroidNativeLibrary Include="Platforms\Android\lib\x86_64\libVkLayer_khronos_validation.so" />
+    </ItemGroup>
+
+    <!-- ========================= -->
+    <!--     SHADER COMPILATION    -->
+    <!-- ========================= -->
+    <Target Name="CompileShader" BeforeTargets="PreBuildEvent">
+        <Exec Command="call Scripts\CompileShader.bat" />
+    </Target>
+
+    <!-- ========================= -->
+    <!--   GLTF + IMAGE PACKAGES   -->
+    <!-- ========================= -->
+    <ItemGroup>
+        <PackageReference Include="SharpGLTF.Core" />
+        <PackageReference Include="SharpGLTF.Toolkit" />
+        <PackageReference Include="StbImageSharp" />
+    </ItemGroup>
+
 </Project>

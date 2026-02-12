@@ -1,5 +1,8 @@
-﻿using System.Numerics;
-using System.Runtime.InteropServices;
+﻿#if ANDROID
+using Android.Hardware.Lights;
+using static Android.Icu.Text.ListFormatter;
+#endif
+
 using AndroidApp.Controls;
 using AndroidApp.Helpers;
 using Common.Helpers;
@@ -7,7 +10,10 @@ using Core;
 using SharpGLTF.Materials;
 using SharpGLTF.Memory;
 using SharpGLTF.Schema2;
+using SharpGLTF.Transforms;
 using StbImageSharp;
+using System.Numerics;
+using System.Runtime.InteropServices;
 using Vulkan;
 using Vulkan.Descriptions;
 using GLTFMaterial = SharpGLTF.Schema2.Material;
@@ -130,10 +136,12 @@ public class GLTFScene : BaseSample
 
     public override void Load(Swapchain swapchain, CameraController camera)
     {
-        camera.Transform(Matrix4x4.CreateRotationY(90.0f.ToRadians()) * Matrix4x4.CreateTranslation(new Vector3(0.0f, 1.2f, 0.0f)));
+        camera.Transform(Matrix4x4.CreateLookAt(new Vector3(7.8f, 2.1f, 0.0f), Vector3.Zero, Vector3.UnitY));
 
         ModelRoot root = ModelRoot.Load("Sponza.gltf", ReadContext.Create(new FileReader("Assets/Models/Sponza/glTF").ReadFile));
-
+#if DEBUG
+        FileReader.DumpLoadedFiles();
+#endif
         using Shader vs = App.Device.Factory.CreateShader(new ShaderDescription(ShaderStages.Vertex, [.. new FileReader("Assets/Shaders").ReadFile("GLTF.vs.hlsl.spv")], "main"));
         using Shader ps = App.Device.Factory.CreateShader(new ShaderDescription(ShaderStages.Pixel, [.. new FileReader("Assets/Shaders").ReadFile("GLTF.ps.hlsl.spv")], "main"));
 
@@ -199,7 +207,9 @@ public class GLTFScene : BaseSample
         {
             LoadNode(gltfNode, null, vertices, indices);
         }
-
+#if DEBUG
+        System.Diagnostics.Debug.WriteLine($"GLTFScene: VERTICES={vertices.Count}, INDICES={indices.Count}, NODES={_nodes.Count}");
+#endif
         _vertexBuffer = App.Device.Factory.CreateBuffer(BufferDescription.Buffer<Vertex>(vertices.Count, BufferUsage.VertexBuffer));
         App.Device.UpdateBuffer(_vertexBuffer, [.. vertices]);
 
@@ -264,6 +274,9 @@ public class GLTFScene : BaseSample
         AddBackgroundTask(LoadTextures, root, _textures);
     }
 
+#if DEBUG
+    private int _updateCount = 0;
+#endif
     public override void Update(Swapchain swapchain, float width, float height, CameraController camera, float deltaTime, float totalTime)
     {
         base.Update(swapchain, width, height, camera, deltaTime, totalTime);
@@ -275,7 +288,16 @@ public class GLTFScene : BaseSample
             LightPos = Vector4.Transform(new Vector4(0.0f, 2.5f, 0.0f, 1.0f), Matrix4x4.CreateRotationX(MathF.Sin(totalTime))),
             ViewPos = new Vector4(camera.Position, 1.0f)
         };
+
+#if DEBUG
+        _updateCount++;
+        System.Diagnostics.Debug.WriteLine($"GLTFScene: Update={_updateCount}");
+#endif
     }
+
+#if DEBUG
+    private int _renderCount = 0;
+#endif
 
     public override void Render(CommandList commandList, Swapchain swapchain, float deltaTime, float totalTime)
     {
@@ -292,124 +314,22 @@ public class GLTFScene : BaseSample
         {
             DrawNode(commandList, node);
         }
+#if DEBUG
+        _renderCount++;
+        System.Diagnostics.Debug.WriteLine($"GLTFScene: Render={_renderCount}");
+#endif
     }
 
-    public override void Unload()
-    {
-    }
-
-    private void LoadNode(GLTFNode gltfNode, Node? parent, List<Vertex> vertices, List<uint> indices)
-    {
-        Node node = new()
-        {
-            Name = gltfNode.Name,
-            LocalTransform = gltfNode.LocalTransform.Matrix,
-            WorldTransform = gltfNode.WorldMatrix
-        };
-
-        foreach (GLTFNode children in gltfNode.VisualChildren)
-        {
-            LoadNode(children, node, vertices, indices);
-        }
-
-        if (gltfNode.Mesh != null)
-        {
-            foreach (MeshPrimitive primitive in gltfNode.Mesh.Primitives)
-            {
-                uint firsetIndex = (uint)indices.Count;
-                uint vertexOffset = (uint)vertices.Count;
-                int indexCount = 0;
-
-                // Vertices
-                {
-                    IList<Vector3>? positionBuffer = null;
-                    IList<Vector3>? normalBuffer = null;
-                    IList<Vector2>? texCoordBuffer = null;
-                    IList<Vector3>? colorBuffer = null;
-                    IList<Vector4>? tangentBuffer = null;
-                    uint vertexCount = 0;
-
-                    if (primitive.VertexAccessors.TryGetValue("POSITION", out Accessor? positionAccessor))
-                    {
-                        positionBuffer = positionAccessor.AsVector3Array();
-                        vertexCount = (uint)positionAccessor.Count;
-                    }
-
-                    if (primitive.VertexAccessors.TryGetValue("NORMAL", out Accessor? normalAccessor))
-                    {
-                        normalBuffer = normalAccessor.AsVector3Array();
-                    }
-
-                    if (primitive.VertexAccessors.TryGetValue("TEXCOORD_0", out Accessor? texCoordAccessor))
-                    {
-                        texCoordBuffer = texCoordAccessor.AsVector2Array();
-                    }
-
-                    if (primitive.VertexAccessors.TryGetValue("COLOR_0", out Accessor? colorAccessor))
-                    {
-                        colorBuffer = colorAccessor.AsVector3Array();
-                    }
-
-                    if (primitive.VertexAccessors.TryGetValue("TANGENT", out Accessor? tangentAccessor))
-                    {
-                        tangentBuffer = tangentAccessor.AsVector4Array();
-                    }
-
-                    for (uint i = 0; i < vertexCount; i++)
-                    {
-                        Vector3 position = positionBuffer != null ? positionBuffer[(int)i] : Vector3.Zero;
-                        Vector3 normal = normalBuffer != null ? normalBuffer[(int)i] : Vector3.Zero;
-                        Vector2 texCoord = texCoordBuffer != null ? texCoordBuffer[(int)i] : Vector2.Zero;
-                        Vector3 color = colorBuffer != null ? colorBuffer[(int)i] : Vector3.One;
-                        Vector4 tangent = tangentBuffer != null ? tangentBuffer[(int)i] : Vector4.Zero;
-                        int colorMapIndex = (int)_materials[primitive.Material.LogicalIndex].BaseColorTextureIndex;
-                        int normalMapIndex = (int)_materials[primitive.Material.LogicalIndex].NormalTextureIndex;
-
-                        vertices.Add(new Vertex(position,
-                                                normal,
-                                                texCoord,
-                                                color,
-                                                tangent,
-                                                colorMapIndex,
-                                                normalMapIndex));
-                    }
-                }
-
-                // Indices
-                {
-                    if (primitive.IndexAccessor != null)
-                    {
-                        indexCount = primitive.IndexAccessor.Count;
-
-                        IntegerArray indexBuffer = primitive.IndexAccessor.AsIndicesArray();
-
-                        for (int i = 0; i < indexCount; i++)
-                        {
-                            indices.Add(indexBuffer[i] + vertexOffset);
-                        }
-                    }
-                }
-
-                node.Mesh ??= new();
-                node.Mesh.Primitives.Add(new Primitive(firsetIndex, (uint)indexCount, primitive.Material.LogicalIndex));
-            }
-
-            node.Mesh!.GroupPrimitivesByMaterial();
-        }
-
-        if (parent != null)
-        {
-            node.Parent = parent;
-            parent.Children.Add(node);
-        }
-        else
-        {
-            _nodes.Add(node);
-        }
-    }
+#if DEBUG
+    private int _drawNodeCount = 0;
+#endif
 
     private void DrawNode(CommandList commandList, Node node)
     {
+#if DEBUG
+        _drawNodeCount++;
+        System.Diagnostics.Debug.WriteLine($"GLTFScene: DrawNode={_drawNodeCount}");
+#endif
         if (!node.IsVisible)
         {
             return;
@@ -441,6 +361,114 @@ public class GLTFScene : BaseSample
         }
     }
 
+    public override void Unload()
+    {
+    }
+
+    private void LoadNode(SharpGLTF.Schema2.Node gltfNode, Node? parent, List<Vertex> vertices, List<uint> indices)
+    {
+        Node node = new()
+        {
+            Name = gltfNode.Name,
+            LocalTransform = gltfNode.LocalTransform.Matrix,
+            WorldTransform = gltfNode.WorldMatrix
+        };
+
+        foreach (var child in gltfNode.VisualChildren)
+        {
+            LoadNode(child, node, vertices, indices);
+        }
+
+        if (gltfNode.Mesh != null)
+        {
+            foreach (var primitive in gltfNode.Mesh.Primitives)
+            {
+                uint firstIndex = (uint)indices.Count;
+                uint vertexOffset = (uint)vertices.Count;
+                int indexCount = 0;
+
+                IList<Vector3>? positionBuffer = null;
+                IList<Vector3>? normalBuffer = null;
+                IList<Vector2>? texCoordBuffer = null;
+                IList<Vector3>? colorBuffer = null;
+                IList<Vector4>? tangentBuffer = null;
+                uint vertexCount = 0;
+
+                if (primitive.VertexAccessors.TryGetValue("POSITION", out Accessor? positionAccessor))
+                {
+                    positionBuffer = positionAccessor.AsVector3Array();
+                    vertexCount = (uint)positionAccessor.Count;
+                }
+
+                if (primitive.VertexAccessors.TryGetValue("NORMAL", out Accessor? normalAccessor))
+                {
+                    normalBuffer = normalAccessor.AsVector3Array();
+                }
+
+                if (primitive.VertexAccessors.TryGetValue("TEXCOORD_0", out Accessor? texCoordAccessor))
+                {
+                    texCoordBuffer = texCoordAccessor.AsVector2Array();
+                }
+
+                if (primitive.VertexAccessors.TryGetValue("COLOR_0", out Accessor? colorAccessor))
+                {
+                    colorBuffer = colorAccessor.AsVector3Array();
+                }
+
+                if (primitive.VertexAccessors.TryGetValue("TANGENT", out Accessor? tangentAccessor))
+                {
+                    tangentBuffer = tangentAccessor.AsVector4Array();
+                }
+
+                for (uint i = 0; i < vertexCount; i++)
+                {
+                    Vector3 position = positionBuffer != null ? positionBuffer[(int)i] : Vector3.Zero;
+                    Vector3 normal = normalBuffer != null ? normalBuffer[(int)i] : Vector3.Zero;
+                    Vector2 texCoord = texCoordBuffer != null ? texCoordBuffer[(int)i] : Vector2.Zero;
+                    Vector3 color = colorBuffer != null ? colorBuffer[(int)i] : Vector3.One;
+                    Vector4 tangent = tangentBuffer != null ? tangentBuffer[(int)i] : Vector4.Zero;
+                    int colorMapIndex = (int)_materials[primitive.Material.LogicalIndex].BaseColorTextureIndex;
+                    int normalMapIndex = (int)_materials[primitive.Material.LogicalIndex].NormalTextureIndex;
+
+                    vertices.Add(new Vertex(position,
+                                            normal,
+                                            texCoord,
+                                            color,
+                                            tangent,
+                                            colorMapIndex,
+                                            normalMapIndex));
+                }
+
+                if (primitive.IndexAccessor != null)
+                {
+                    indexCount = primitive.IndexAccessor.Count;
+
+                    var indexBuffer = primitive.IndexAccessor.AsIndicesArray();
+
+                    for (int i = 0; i < indexCount; i++)
+                    {
+                        indices.Add(indexBuffer[i] + vertexOffset);
+                    }
+                }
+
+                node.Mesh ??= new();
+                node.Mesh.Primitives.Add(new Primitive(firstIndex, (uint)indexCount, primitive.Material.LogicalIndex));
+            }
+        }
+
+        if (parent != null)
+        {
+            node.Parent = parent;
+            parent.Children.Add(node);
+        }
+        else
+        {
+            _nodes.Add(node);
+        }
+    }
+
+
+
     private void LoadTextures(object[] args)
     {
         ModelRoot root = (ModelRoot)args[0];
@@ -457,6 +485,7 @@ public class GLTFScene : BaseSample
             AddRenderTask(WriteTexture, textures[i], image);
         });
     }
+
 
     private void WriteTexture(CommandList commandList, object[] args)
     {

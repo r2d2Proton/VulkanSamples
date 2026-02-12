@@ -282,22 +282,22 @@ public unsafe class GraphicsDevice : VulkanObject<VkDevice>
 
     public void SubmitCommandsAndSwapBuffers(CommandList commandList, Swapchain swapchain)
     {
-        Semaphore stagingSemaphore = GetStagingSemaphore();
         Fence stagingFence = GetStagingFence();
+        
+        SubmitCommandsCore(commandList, null, stagingFence);
 
-        SubmitCommandsCore(commandList, stagingSemaphore, stagingFence);
-
+        // Present without a wait semaphore; still wait on fences
         Fence[] fences = SwapBuffersCore(swapchain,
-                                         stagingSemaphore,
-                                         false) ? [stagingFence, swapchain.ImageAvailableFence] : [stagingFence];
+                                         null,
+                                         false) ? new[] { stagingFence, swapchain.ImageAvailableFence } : new[] { stagingFence };
 
         WaitAndResetFences(fences);
 
         commandList.Submitted();
 
         CacheStagingFence(stagingFence);
-        CacheStagingSemaphore(stagingSemaphore);
     }
+
 
     internal override ulong[] GetHandles()
     {
@@ -394,17 +394,12 @@ public unsafe class GraphicsDevice : VulkanObject<VkDevice>
             SType = StructureType.PresentInfoKhr,
             SwapchainCount = 1,
             PSwapchains = &swapchainKHR,
-            PImageIndices = &imageIndex
+            PImageIndices = &imageIndex,
+            WaitSemaphoreCount = 0,
+            PWaitSemaphores = null
         };
 
-        if (waitSemaphore != null)
-        {
-            VkSemaphore waitSemaphoreHandle = waitSemaphore.Handle;
-
-            presentInfo.WaitSemaphoreCount = 1;
-            presentInfo.PWaitSemaphores = &waitSemaphoreHandle;
-        }
-
+        // No binary semaphore used for present anymore
         Result result = KhrSwapchain.QueuePresent(GraphicsExecutor.Handle, &presentInfo);
 
         if (result == Result.ErrorOutOfDateKhr)
