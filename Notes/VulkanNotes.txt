@@ -1,0 +1,46 @@
+Vulkan Guide
+https://vkguide.dev/
+https://github.com/vblanco20-1/vulkan-guide
+
+
+Building a Simple Engine: Introduction
+https://docs.vulkan.org/tutorial/latest/Building_a_Simple_Engine/introduction.html
+
+
+How to Vulkan in 2026
+https://howtovulkan.com/
+
+HowToVulkan Repository
+https://github.com/SaschaWillems/HowToVulkan
+
+VK_VERSION_1_3 - Vulkan version 1.3
+https://docs.vulkan.org/refpages/latest/refpages/source/VK_VERSION_1_3.html
+
+
+The essential resources for Vulkan development
+https://www.vulkan.org/learn
+
+https://www.vulkan.org/learn#vulkan-tutorials
+
+https://docs.vulkan.org/tutorial/latest/00_Introduction.html
+Khronos Vulkan® Tutorial
+
+Attribution
+The Khronos Vulkan® Tutorial is based on the "Vulkan Tutorial" by Alexander Overvoorde licensed under CC BY-SA 4.0.
+
+Differences
+Compared to the original tutorial, this version of the tutorial is teaching up-to-date concepts:
+
+	Vulkan 1.4 as a baseline
+
+	Dynamic rendering instead of render passes
+
+	Timeline semaphores
+
+	Slang as the primary shading language
+
+	Modern C++ (20) with modules
+
+	Vulkan-Hpp with RAII
+
+It also contains Vulkan usage clarifications, improved synchronization and new content.

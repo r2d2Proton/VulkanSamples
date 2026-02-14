@@ -1,6 +1,7 @@
 using AndroidApp.Controls;
 using AndroidApp.Samples;
 using AndroidApp.ViewModels;
+using Core;
 using Vulkan;
 using Windowing.Events;
 
@@ -8,7 +9,8 @@ namespace AndroidApp.Views;
 
 public partial class SamplePage : ShellPage
 {
-    public static readonly BindableProperty SampleProperty = BindableProperty.Create(nameof(Sample), typeof(ISample), typeof(SamplePage), null);
+    public static readonly BindableProperty SampleProperty =
+        BindableProperty.Create(nameof(Sample), typeof(ISample), typeof(SamplePage), null);
 
     private readonly CommandList _commandList;
 
@@ -17,7 +19,6 @@ public partial class SamplePage : ShellPage
         InitializeComponent();
 
         BindingContext = new SampleViewModel();
-
         _commandList = App.Device.Factory.CreateGraphicsCommandList();
     }
 
@@ -28,8 +29,8 @@ public partial class SamplePage : ShellPage
 
     public ISample? Sample
     {
-        get { return (ISample)GetValue(SampleProperty); }
-        set { SetValue(SampleProperty, value); }
+        get => (ISample)GetValue(SampleProperty);
+        set => SetValue(SampleProperty, value);
     }
 
     private void Renderer_Initialized(object sender, EventArgs e)
@@ -39,22 +40,25 @@ public partial class SamplePage : ShellPage
 
     private void Renderer_Update(object sender, TimeEventArgs e)
     {
-        Sample?.Update(Renderer.Swapchain, (float)Renderer.Width, (float)Renderer.Height, Camera, (float)e.DeltaTime, (float)e.TotalTime);
+        Sample?.Update(Renderer.Swapchain,
+                       (float)Renderer.Width,
+                       (float)Renderer.Height,
+                       Camera,
+                       (float)e.DeltaTime,
+                       (float)e.TotalTime);
     }
 
     private void Renderer_Render(object sender, TimeEventArgs e)
     {
-        if (Sample == null)
-        {
-            return;
-        }
-
         _commandList.Begin();
 
-        Sample?.Render(_commandList, Renderer.Swapchain, (float)e.DeltaTime, (float)e.TotalTime);
+        _commandList.SetFramebuffer(Renderer.Swapchain.Framebuffer);
+        _commandList.ClearColorTarget(0, RgbaFloat.Black);
+        _commandList.ClearDepthStencil(1.0f);
+
+        Sample.Render(_commandList, Renderer.Swapchain, (float)e.DeltaTime, (float)e.TotalTime);
 
         _commandList.End();
-
         App.Device.SubmitCommandsAndSwapBuffers(_commandList, Renderer.Swapchain);
     }
 

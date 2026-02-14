@@ -8,6 +8,7 @@
        x:DataType="vm:AppShellViewModel"
        Shell.FlyoutBehavior="Flyout"
        Shell.NavBarIsVisible="False">
+
     <Shell.Resources>
         <sample:GLTFScene x:Key="GLTFScene" />
         <sample:RayQuery x:Key="RayQuery" />

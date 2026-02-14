@@ -18,16 +18,16 @@ public static class MauiProgram
                                         {
                                             fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
                                             fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
-                                        })
-                                        .ConfigureMauiHandlers(handlers =>
-                                        {
-                                            handlers.AddHandler<SwapChainPanel, SwapChainPanelHandler>();
                                         });
+
+        builder.ConfigureMauiHandlers(handlers =>
+        {
+            handlers.AddHandler<AndroidApp.Controls.SwapChainPanel, AndroidApp.Handlers.SwapChainPanelHandler>();
+        });
 
 #if DEBUG
         builder.Logging.AddDebug();
 #endif
-
         return builder.Build();
     }
 }

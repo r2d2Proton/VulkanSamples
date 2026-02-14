@@ -56,34 +56,25 @@
     <!--     MAUI RESOURCES        -->
     <!-- ========================= -->
     <ItemGroup>
-        <MauiIcon Include="Resources\AppIcon\appicon.svg"
-                  ForegroundFile="Resources\AppIcon\appiconfg.svg"
-                  Color="#512BD4" />
+        <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#512BD4" />
 
-        <MauiSplashScreen Include="Resources\Splash\splash.svg"
-                          Color="#512BD4"
-                          BaseSize="128,128" />
+        <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#512BD4" BaseSize="128,128" />
 
         <MauiImage Include="Resources\Images\*" />
-        <MauiImage Update="Resources\Images\dotnet_bot.png"
-                   Resize="True"
-                   BaseSize="300,185" />
+        <MauiImage Update="Resources\Images\dotnet_bot.png" Resize="True" BaseSize="300,185" />
 
         <MauiFont Include="Resources\Fonts\*" />
         <MauiAsset Remove="Resources\Fonts\**" />
 
-        <MauiAsset Include="Resources\Raw\**"
-                   LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+        <MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
     </ItemGroup>
 
     <!-- ========================= -->
     <!--     SHARED ASSETS         -->
     <!-- ========================= -->
     <ItemGroup>
-        <MauiAsset Include="Assets\**"
-                   LogicalName="Assets\%(RecursiveDir)%(Filename)%(Extension)" />
-        <MauiAsset Include="..\Common\Assets\**"
-                   LogicalName="Assets\%(RecursiveDir)%(Filename)%(Extension)" />
+        <MauiAsset Include="Assets\**" LogicalName="Assets\%(RecursiveDir)%(Filename)%(Extension)" />
+        <MauiAsset Include="..\Common\Assets\**" LogicalName="Assets\%(RecursiveDir)%(Filename)%(Extension)" />
     </ItemGroup>
 
     <!-- ========================= -->
@@ -109,6 +100,9 @@
         <PackageReference Include="SharpGLTF.Core" />
         <PackageReference Include="SharpGLTF.Toolkit" />
         <PackageReference Include="StbImageSharp" />
+    </ItemGroup>
+    <ItemGroup>
+      <Folder Include="Resources\Raw\Assets\Shaders\" />
     </ItemGroup>
 
 </Project>

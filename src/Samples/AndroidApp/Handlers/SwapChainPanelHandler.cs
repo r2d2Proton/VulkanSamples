@@ -1,5 +1,7 @@
 ﻿using Microsoft.Maui.Handlers;
 using SwapChainPanel = AndroidApp.Controls.SwapChainPanel;
+using System.Diagnostics;
+
 
 #if ANDROID
 using PlatformSwapChainPanel = AndroidApp.Platforms.Android.Controls.SwapChainPanel;
@@ -9,12 +11,15 @@ using PlatformSwapChainPanel = AndroidApp.Platforms.Windows.Controls.SwapChainPa
 
 namespace AndroidApp.Handlers;
 
-internal sealed class SwapChainPanelHandler : ViewHandler<SwapChainPanel, PlatformSwapChainPanel>
+internal sealed class SwapChainPanelHandler : ViewHandler<AndroidApp.Controls.SwapChainPanel, PlatformSwapChainPanel>
 {
-    public static PropertyMapper<SwapChainPanel, SwapChainPanelHandler> mapper = new(ViewMapper);
-    public static CommandMapper<SwapChainPanel, SwapChainPanelHandler> commandMapper = new(ViewCommandMapper);
+    public static IPropertyMapper<AndroidApp.Controls.SwapChainPanel, SwapChainPanelHandler> Mapper =
+        new PropertyMapper<AndroidApp.Controls.SwapChainPanel, SwapChainPanelHandler>(ViewHandler.ViewMapper);
 
-    public SwapChainPanelHandler() : base(mapper, commandMapper)
+    public static CommandMapper<AndroidApp.Controls.SwapChainPanel, SwapChainPanelHandler> CommandMapper =
+        new(ViewHandler.ViewCommandMapper);
+
+    public SwapChainPanelHandler() : base(Mapper, CommandMapper)
     {
     }
 
@@ -23,7 +28,18 @@ internal sealed class SwapChainPanelHandler : ViewHandler<SwapChainPanel, Platfo
 #if ANDROID
         return new PlatformSwapChainPanel(Context, VirtualView);
 #elif WINDOWS
-        return new PlatformSwapChainPanel();
+        return new PlatformSwapChainPanel(VirtualView);
 #endif
+    }
+
+    protected override void ConnectHandler(PlatformSwapChainPanel platformView)
+    {
+        base.ConnectHandler(platformView);
+        // breakpoint here if needed
+    }
+
+    protected override void DisconnectHandler(PlatformSwapChainPanel platformView)
+    {
+        base.DisconnectHandler(platformView);
     }
 }
